@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Iniciar Sesión</title>
+    <title>Hazte tu foto</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -63,6 +63,12 @@
     <script>
         
         function capturePhoto() {
+            const dni = document.getElementById('dni').value.trim();
+            if (!dni) {
+                alert('Introduce tu DNI');
+                return;
+            }
+
             const video = document.getElementById('webcam');
             const canvas = document.createElement('canvas');
             const context = canvas.getContext('2d');
@@ -84,6 +90,7 @@
                         const blob = dataURItoBlob(dataURL);
 
                         const formData = new FormData();
+                        formData.append('dni', dni);
                         formData.append('image', blob, 'foto.png');
 
                         // Envía el formulario con la imagen al servidor
@@ -91,9 +98,12 @@
                             method: 'POST',
                             body: formData
                         })
-                        .then(response => response.json())
-                        .then(data => {
-                            console.log(data);
+                        .then(async response => {
+                            const data = await response.json();
+                            if (!response.ok) {
+                                alert(data.error);
+                                return;
+                            }
                             // Redirige a la página principal
                             window.location.href = '/';
                         })
@@ -124,13 +134,12 @@
 <body>
     <div class="container">
         <h2>Hazte tu foto</h2>
-        <form class="foto-form" action="/foto" method="POST">
+        <form class="foto-form" onsubmit="capturePhoto(); return false;">
             <label for="dni">DNI:</label>
             <input type="text" id="dni" name="dni" required><br>
             <h3>Haz tu foto</h3>
             <video id="webcam" style="display: none;"></video>
-            <input type="button" value="Capture Photo" onclick="capturePhoto()"><br>
-            <input type="submit" value="Iniciar Sesión">
+            <input type="button" value="Hacer foto" onclick="capturePhoto()">
         </form>
     </div>
 </body>

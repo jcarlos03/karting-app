@@ -109,33 +109,27 @@ app.get('/foto', (req, res) => {
 });
 
 app.post('/foto', upload.single('image'), (req, res) => {
-    console.log("Envío de fichero");
+    const { dni } = req.body;
 
-    if (req.file) console.log(req.file);
+    if (!req.file || !dni) {
+        return res.status(400).json({ error: 'El DNI y la foto son obligatorios' });
+    }
 
-    res.json({
-        path: req.file.path
+    const sql = 'INSERT INTO foto (path, dni) VALUES (?, ?)';
+
+    db.query(sql, [req.file.path, dni], (err) => {
+        if (err) {
+            // Do not leave orphan files when the photo cannot be linked to a user
+            fs.unlink(req.file.path, () => {});
+
+            if (err.code === 'ER_NO_REFERENCED_ROW_2') {
+                return res.status(404).json({ error: 'DNI no registrado' });
+            }
+            console.error('Error al guardar la foto:', err);
+            return res.status(500).json({ error: 'Error interno del servidor' });
+        }
+        res.json({ path: req.file.path });
     });
-
-        const { dni } = req.body;
-
-        var path = req.file.path;
-
-        var sqlfoto = `INSERT foto (path, dni) values (?,?)`;
-    
-        const values = [path, dni];
-
-        db.query(sqlfoto, values, (err) => {
-            if (!err) {
-              console.log ("Insertada la imagen");
-            }
-            else {
-              console.log ("Error al insertar la imagen");
-            }
-          })  
-        console.log("Archivo recibido:", req.file);
-
-        console.log("Datos del formulario:", req.body);
 });
 
 app.listen(port, () => {
