@@ -1,0 +1,2 @@
+# Show the server language on GitHub instead of the static pages
+*.html linguist-detectable=false
